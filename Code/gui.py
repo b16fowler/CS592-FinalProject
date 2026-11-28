@@ -2,19 +2,54 @@
 # File containing gui stuff
 #######################################################################
 
-import generate as generate
 from nicegui import ui
 import sympy as sp
 from sympy import *
+import random as rng
+import struct
+import base64
+from encrypt import encryption
+from encrypt import decryption
+
+# Establish 'x' as variable for sympy
 x = symbols("x")
 
-def gui():
+def gui(data):
     def handle_generate():
         # Display generated shares and true_secret in markdown
         shares, true_secret = display_shares()
 
         # Number input boxes to enter share info to reconstruct secret
         share_inputs(shares, true_secret)
+
+    # n is number of shares being generated, k is key threshold
+    def generate_polynomial(n, k):
+
+        # Generate 128 bit random secret
+        s_binary = f"{rng.getrandbits(128):0{128}b}"
+        s = int(s_binary, 2)
+
+        # Generate random secret and k - 1 integers to create polynomial
+        polynomial = simplify(s)
+        # Starting at 1 because it makes exponents easier
+        for i in range(1, k):
+            # TODO: Change coefficient rng range ?
+            # Generate random number r as coefficient
+            r = rng.randint(85, 200)
+            # Append to polynomial
+            polynomial += simplify(r * x**(i))
+
+        # Calculate n shares
+        shares = []
+        # Starting at 1 again because it makes exponents easier
+        for i in range(1, n + 1):
+            # Substitute 'x' variable for 'i' value
+            y = polynomial.subs(x, i)
+            # Append to shares list
+            shares.append((i, y))
+
+        return polynomial, shares
+
 
     # Called when 'Submit' button is clicked after user has entered information of k-shares
     def handle_reconstruct(true_secret):
@@ -24,7 +59,7 @@ def gui():
             inputs.append((x_inputs[i].value, y_inputs[i].value))
 
         # Reconstruct Lagrange polynomials
-        ### This nested for loop was borrowed from ai ###
+        ### This nested for loop logic was borrowed from ai ###
         secret = 0
         for i, (xi, yi) in enumerate(inputs):
             numerator = sp.Rational(1)
@@ -41,18 +76,33 @@ def gui():
 
         if found_secret == true_secret:
             ui.markdown(content="Secret successfully reconstructed")
+            ui.markdown(content=str(found_secret))
+        else:
+            ui.markdown(content="One or more shares are not correct. Secret not reconstructed")
 
     def display_shares():
-        polynomial, shares = generate.generate_polynomial(int(n_input.value), int(k_input.value))
+        polynomial, shares = generate_polynomial(int(n_input.value), int(k_input.value))
         
         # Show secret in markdown
         true_secret = polynomial.coeff(x, 0)
+        secret_bytes = int(polynomial.coeff(x, 0)).to_bytes(16, byteorder="big")
+
         ui.markdown(content=f"**Secret**\n\n{true_secret}")
 
         # Show shares in markdown
         for i in range(len(shares)):
             share = f"**Share #{i + 1}**\n\n({shares[i][0]}, {shares[i][1]})"
             ui.markdown(content=share)
+
+        # Encrypt all blocks from file
+        encrypted_blocks = []
+        for block in data:
+            encrypted_blocks.append(encryption.encrypt_block(block, secret_bytes))
+
+        # Construct encrypted_blocks as text for ui display
+        ui.markdown(content="Hexidecimal of each encrypted block:")
+        for block in encrypted_blocks:
+            ui.markdown(content=block.hex())
 
         return shares, true_secret
 
@@ -70,7 +120,6 @@ def gui():
                     y_inputs[i] = ui.number(label=f"y value", value=shares[i][1])
         ui.button(text="Submit", on_click=lambda: handle_reconstruct(true_secret))
 
-
     # Heading
     ui.label("Shamir Secret Sharing Key Generator")
 
@@ -79,9 +128,14 @@ def gui():
         with splitter.before:
             n_input = ui.number(label="Keys to generate:", value="5")
         with splitter.after:
-            k_input = ui.number(label="Threshold to unlock secret:", value="3")
+            k_input = ui.number(label="Threshold:", value="3")
     
-    ui.button(text="Enter", on_click=handle_generate)
+    ui.button(text="Generate", on_click=handle_generate)
+
+    # Reconstruct data from file for display
+    joined = b"".join(data)
+    text = joined[:-1].decode("utf-8")
+    ui.markdown(content=text)
 
     # Run
     ui.run(dark=True)

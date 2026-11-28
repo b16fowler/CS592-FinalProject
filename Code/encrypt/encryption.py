@@ -28,7 +28,7 @@ def encrypt_block(block, key):
     k0, k1, k2, k3 = struct.unpack(">4I", key)
     sum = 0
 
-    # 32 TEA rounda
+    # 32 TEA rounds
     for _ in range(32):        
         L, R, sum = encrypt_round(L, R, k0, k1, k2, k3, sum)
 

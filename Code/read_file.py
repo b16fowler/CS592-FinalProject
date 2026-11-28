@@ -28,3 +28,5 @@ def read_in_file(path):
 
     # Split data from file into blocks
     data_blocks = prepare_file(data)
+
+    return data_blocks
