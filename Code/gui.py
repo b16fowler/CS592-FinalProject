@@ -117,9 +117,11 @@ def gui(data):
             encrypted_blocks.append(encryption.encrypt_block(block, secret_bytes))
 
         # Construct encrypted_blocks as text for ui display
-        ui.markdown(content="Hexidecimal of each encrypted block of file:")
+        encryption_md_temp = ["##### Hexidecimal of each encrypted block of file:\n"]
         for block in encrypted_blocks:
-            ui.markdown(content=block.hex())
+            encryption_md_temp.append(block.hex())
+        encryption_md.set_content("\n\n".join(encryption_md_temp))
+        encryption_card.set_visibility(True)
 
         return encrypted_blocks, shares, true_secret
 
@@ -127,28 +129,30 @@ def gui(data):
     x_inputs = {}
     y_inputs = {}
     def share_inputs(encrypted_blocks, shares, true_secret):
-        # Create entry box for each share, k
-        for i in range(int(k_input.value)):
-            ui.markdown(f"Share #{i + 1}:")
-            with ui.splitter() as splitter:
-                with splitter.before:
-                    x_inputs[i] = ui.number(label=f"x value", value=shares[i][0])
-                with splitter.after:
-                    y_inputs[i] = ui.number(label=f"y value", value=shares[i][1])
-        ui.button(text="Submit", on_click=lambda: handle_reconstruct(encrypted_blocks, true_secret))
+        with decryption_card:
+            # Create entry box for each share, k
+            for i in range(int(k_input.value)):
+                ui.markdown(f"Share #{i + 1}:")
+                with ui.splitter() as splitter:
+                    with splitter.before:
+                        x_inputs[i] = ui.number(label=f"x value", value=shares[i][0])
+                    with splitter.after:
+                        y_inputs[i] = ui.number(label=f"y value", value=shares[i][1])
+            ui.button(text="Submit", on_click=lambda: handle_reconstruct(encrypted_blocks, true_secret))
 
     # Heading
     ui.label("Shamir Secret Sharing Key Generator")
 
     with ui.row().classes("w-full"):
-        with ui.card():
+        with ui.card() as generation_card:
+            ui.markdown(content="### Polynomial Generation")
             # Reconstruct data from file for display
             # Join blocks, then unpad
             joined_data = b"".join(data)
             unpad_data = read_file.unpad(joined_data)
             text = unpad_data.decode("utf-8")
             ui.markdown(content=text)
-
+        
             # Input boxes for n and k
             with ui.splitter() as splitter:
                 with splitter.before:
@@ -157,6 +161,17 @@ def gui(data):
                     k_input = ui.number(label="Threshold:", value="3")
             
             ui.button(text="Generate", on_click=handle_generate)
+
+        with ui.card() as encryption_card:
+            ui.markdown(content="### File Encryption")
+            encryption_md = ui.markdown(content="")
+        # encryption_card.set_visibility(False)
+
+        with ui.card() as decryption_card:
+            ui.markdown(content="### File Decryption")
+            decryption_md = ui.markdown(content="")
+        # decryption_card.set_visibility(False)
+
 
     # Run
     ui.run(dark=True)
