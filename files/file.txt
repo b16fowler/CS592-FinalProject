@@ -1,4 +1,3 @@
-MY NAME IS DINKY AND I SMELL LIKE
+This is a test file
 
-
-FARTSSSSSS
+This is the second line of the test file

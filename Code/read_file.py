@@ -4,19 +4,15 @@
 def pad(data, block_size = 8):
     # Number of padding bytes needed
     padding_length = block_size - (len(data) % block_size)
+
     # Constructs actual padding bytes
     padding = bytes([padding_length] * padding_length)
 
     return data + padding
 
-def unpad(data, block_size=8):
+# Unpads blocks
+def unpad(data):
     padding_length = data[-1]
-
-    if padding_length < 1 or padding_length > block_size:
-        raise ValueError("Invalid padding found")
-
-    if data[-padding_length:] != bytes([padding_length]) * padding_length:
-        raise ValueError("Invalid padding found")
 
     return data[:-padding_length]
 

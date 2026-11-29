@@ -28,6 +28,34 @@ def gui(data):
             # Number input boxes to enter share info to reconstruct secret
             share_inputs(encrypted_blocks, shares, true_secret)
 
+    def display_shares():
+        polynomial, shares = generate_polynomial(int(n_input.value), int(k_input.value))
+        
+        # Show secret in markdown
+        true_secret = polynomial.coeff(x, 0)
+        secret_bytes = int(polynomial.coeff(x, 0)).to_bytes(16, byteorder="big")
+
+        ui.markdown(content=f"**Secret**\n\n{true_secret}")
+
+        # Show shares in markdown
+        for i in range(len(shares)):
+            share = f"**Share #{i + 1}**\n\n({shares[i][0]}, {shares[i][1]})"
+            ui.markdown(content=share)
+
+        # Encrypt all blocks from file
+        encrypted_blocks = []
+        for block in data:
+            encrypted_blocks.append(encryption.encrypt_block(block, secret_bytes))
+
+        # Construct encrypted_blocks as text for ui display
+        encryption_md_temp = ["##### Hexidecimal of each encrypted block of file:\n"]
+        for block in encrypted_blocks:
+            encryption_md_temp.append(block.hex())
+        encryption_md.set_content("\n\n".join(encryption_md_temp))
+        encryption_card.set_visibility(True)
+
+        return encrypted_blocks, shares, true_secret
+
     # n is number of shares being generated, k is key threshold
     def generate_polynomial(n, k):
 
@@ -103,34 +131,6 @@ def gui(data):
         decrypted = unpad_decrypted.decode("utf-8")
 
         ui.markdown(content=decrypted)
-
-    def display_shares():
-        polynomial, shares = generate_polynomial(int(n_input.value), int(k_input.value))
-        
-        # Show secret in markdown
-        true_secret = polynomial.coeff(x, 0)
-        secret_bytes = int(polynomial.coeff(x, 0)).to_bytes(16, byteorder="big")
-
-        ui.markdown(content=f"**Secret**\n\n{true_secret}")
-
-        # Show shares in markdown
-        for i in range(len(shares)):
-            share = f"**Share #{i + 1}**\n\n({shares[i][0]}, {shares[i][1]})"
-            ui.markdown(content=share)
-
-        # Encrypt all blocks from file
-        encrypted_blocks = []
-        for block in data:
-            encrypted_blocks.append(encryption.encrypt_block(block, secret_bytes))
-
-        # Construct encrypted_blocks as text for ui display
-        encryption_md_temp = ["##### Hexidecimal of each encrypted block of file:\n"]
-        for block in encrypted_blocks:
-            encryption_md_temp.append(block.hex())
-        encryption_md.set_content("\n\n".join(encryption_md_temp))
-        encryption_card.set_visibility(True)
-
-        return encrypted_blocks, shares, true_secret
 
     # ui for entering share info to reconstruct secret
     x_inputs = {}

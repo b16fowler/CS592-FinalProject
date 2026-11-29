@@ -4,20 +4,12 @@ import struct
 
 # Constants
 DELTA = 0x9E3779B9
-MASK = 0xFFFFFFFF
+MASK = 0xFFFFFFFF # & MASK discards overflow bits
 
 def decrypt_round(L, R, k0, k1, k2, k3, sum):
-    R = (R - (
-        ((L << 4) + k2) ^
-        (L + sum) ^
-        ((L >> 5) + k3)
-    )) & MASK
-
-    L = (L - (
-        ((R << 4) + k0) ^
-        (R + sum) ^
-        ((R >> 5) + k1)
-    )) & MASK
+    # Bitwise logic for one round of TEA decryption
+    R = (R - (((L << 4) + k2) ^ (L + sum) ^ ((L >> 5) + k3))) & MASK
+    L = (L - (((R << 4) + k0) ^ (R + sum) ^ ((R >> 5) + k1))) & MASK
 
     sum = (sum - DELTA) & MASK
 
