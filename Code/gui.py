@@ -6,10 +6,9 @@ from nicegui import ui
 import sympy as sp
 from sympy import *
 import random as rng
-import struct
-import base64
 from encrypt import encryption
 from encrypt import decryption
+import read_file
 
 # Establish 'x' as variable for sympy
 x = symbols("x")
@@ -17,10 +16,10 @@ x = symbols("x")
 def gui(data):
     def handle_generate():
         # Display generated shares and true_secret in markdown
-        shares, true_secret = display_shares()
+        encrypted_blocks, shares, true_secret = display_shares()
 
         # Number input boxes to enter share info to reconstruct secret
-        share_inputs(shares, true_secret)
+        share_inputs(encrypted_blocks, shares, true_secret)
 
     # n is number of shares being generated, k is key threshold
     def generate_polynomial(n, k):
@@ -52,7 +51,7 @@ def gui(data):
 
 
     # Called when 'Submit' button is clicked after user has entered information of k-shares
-    def handle_reconstruct(true_secret):
+    def handle_reconstruct(encrypted_blocks, true_secret):
         # Keep all inputs in list of tuples
         inputs = []
         for i in range(len(x_inputs)):
@@ -77,8 +76,26 @@ def gui(data):
         if found_secret == true_secret:
             ui.markdown(content="Secret successfully reconstructed")
             ui.markdown(content=str(found_secret))
+
+            ui.button(text="Decrypt with secret", on_click=lambda: handle_decrypt(encrypted_blocks, found_secret))
         else:
             ui.markdown(content="One or more shares are not correct. Secret not reconstructed")
+
+    # Use reconstructed secret to decrypt and display file data
+    def handle_decrypt(encrypted_blocks, found_secret):
+        # Convert int found_secret to bytes
+        found_secret = int(found_secret).to_bytes(16, byteorder="big")
+
+        decrypted_blocks = []
+        for block in encrypted_blocks:
+            decrypted_blocks.append(decryption.decrypt_block(block, found_secret))
+
+        # Join, unpad, decode
+        joined_decrypted = b"".join(decrypted_blocks)
+        unpad_decrypted = read_file.unpad(joined_decrypted)
+        decrypted = unpad_decrypted.decode("utf-8")
+
+        ui.markdown(content=decrypted)
 
     def display_shares():
         polynomial, shares = generate_polynomial(int(n_input.value), int(k_input.value))
@@ -100,16 +117,16 @@ def gui(data):
             encrypted_blocks.append(encryption.encrypt_block(block, secret_bytes))
 
         # Construct encrypted_blocks as text for ui display
-        ui.markdown(content="Hexidecimal of each encrypted block:")
+        ui.markdown(content="Hexidecimal of each encrypted block of file:")
         for block in encrypted_blocks:
             ui.markdown(content=block.hex())
 
-        return shares, true_secret
+        return encrypted_blocks, shares, true_secret
 
     # ui for entering share info to reconstruct secret
     x_inputs = {}
     y_inputs = {}
-    def share_inputs(shares, true_secret):
+    def share_inputs(encrypted_blocks, shares, true_secret):
         # Create entry box for each share, k
         for i in range(int(k_input.value)):
             ui.markdown(f"Share #{i + 1}:")
@@ -118,24 +135,28 @@ def gui(data):
                     x_inputs[i] = ui.number(label=f"x value", value=shares[i][0])
                 with splitter.after:
                     y_inputs[i] = ui.number(label=f"y value", value=shares[i][1])
-        ui.button(text="Submit", on_click=lambda: handle_reconstruct(true_secret))
+        ui.button(text="Submit", on_click=lambda: handle_reconstruct(encrypted_blocks, true_secret))
 
     # Heading
     ui.label("Shamir Secret Sharing Key Generator")
 
-    # Input boxes for n and k
-    with ui.splitter() as splitter:
-        with splitter.before:
-            n_input = ui.number(label="Keys to generate:", value="5")
-        with splitter.after:
-            k_input = ui.number(label="Threshold:", value="3")
-    
-    ui.button(text="Generate", on_click=handle_generate)
+    with ui.row().classes("w-full"):
+        with ui.card():
+            # Reconstruct data from file for display
+            # Join blocks, then unpad
+            joined_data = b"".join(data)
+            unpad_data = read_file.unpad(joined_data)
+            text = unpad_data.decode("utf-8")
+            ui.markdown(content=text)
 
-    # Reconstruct data from file for display
-    joined = b"".join(data)
-    text = joined[:-1].decode("utf-8")
-    ui.markdown(content=text)
+            # Input boxes for n and k
+            with ui.splitter() as splitter:
+                with splitter.before:
+                    n_input = ui.number(label="Keys to generate:", value="5")
+                with splitter.after:
+                    k_input = ui.number(label="Threshold:", value="3")
+            
+            ui.button(text="Generate", on_click=handle_generate)
 
     # Run
     ui.run(dark=True)

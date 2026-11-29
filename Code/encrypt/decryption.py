@@ -30,5 +30,4 @@ def decrypt_block(block, key):
     sum = (DELTA * 32) & MASK
     for _ in range(32):
         L, R, sum = decrypt_round(L, R, k0, k1, k2, k3, sum)
-
     return struct.pack(">2I", L, R)
