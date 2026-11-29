@@ -15,11 +15,18 @@ x = symbols("x")
 
 def gui(data):
     def handle_generate():
-        # Display generated shares and true_secret in markdown
-        encrypted_blocks, shares, true_secret = display_shares()
+        # Check that threshold is not more than keys being generated
+        if str(k_input.value) > str(n_input.value):
+            with ui.dialog() as dialog, ui.card(align_items='center'):
+                ui.label("Threshold must be less than or equal to number of keys")
+                ui.button("Okay", on_click=dialog.close)
+            dialog.open()
+        else:
+            # Display generated shares and true_secret in markdown
+            encrypted_blocks, shares, true_secret = display_shares()
 
-        # Number input boxes to enter share info to reconstruct secret
-        share_inputs(encrypted_blocks, shares, true_secret)
+            # Number input boxes to enter share info to reconstruct secret
+            share_inputs(encrypted_blocks, shares, true_secret)
 
     # n is number of shares being generated, k is key threshold
     def generate_polynomial(n, k):
@@ -74,12 +81,12 @@ def gui(data):
         found_secret = sp.simplify(secret)
 
         if found_secret == true_secret:
-            ui.markdown(content="Secret successfully reconstructed")
+            ui.markdown(content="###Secret successfully reconstructed")
             ui.markdown(content=str(found_secret))
 
             ui.button(text="Decrypt with secret", on_click=lambda: handle_decrypt(encrypted_blocks, found_secret))
         else:
-            ui.markdown(content="One or more shares are not correct. Secret not reconstructed")
+            ui.markdown(content="###One or more shares are not correct.\n###Secret not reconstructed")
 
     # Use reconstructed secret to decrypt and display file data
     def handle_decrypt(encrypted_blocks, found_secret):
@@ -135,10 +142,11 @@ def gui(data):
                 ui.markdown(f"Share #{i + 1}:")
                 with ui.splitter() as splitter:
                     with splitter.before:
-                        x_inputs[i] = ui.number(label=f"x value", value=shares[i][0])
+                        x_inputs[i] = ui.number(label=f"x value", value=shares[i][0], min=0)
                     with splitter.after:
-                        y_inputs[i] = ui.number(label=f"y value", value=shares[i][1])
+                        y_inputs[i] = ui.number(label=f"y value", value=shares[i][1], min=0)
             ui.button(text="Submit", on_click=lambda: handle_reconstruct(encrypted_blocks, true_secret))
+            decryption_card.set_visibility(True)
 
     # Heading
     ui.label("Shamir Secret Sharing Key Generator")
@@ -156,22 +164,21 @@ def gui(data):
             # Input boxes for n and k
             with ui.splitter() as splitter:
                 with splitter.before:
-                    n_input = ui.number(label="Keys to generate:", value="5")
+                    n_input = ui.number(label="Keys to generate:", value="5", min=0)
                 with splitter.after:
-                    k_input = ui.number(label="Threshold:", value="3")
+                    k_input = ui.number(label="Threshold:", value="3", min=0)
             
             ui.button(text="Generate", on_click=handle_generate)
 
         with ui.card() as encryption_card:
             ui.markdown(content="### File Encryption")
             encryption_md = ui.markdown(content="")
-        # encryption_card.set_visibility(False)
+        encryption_card.set_visibility(False)
 
         with ui.card() as decryption_card:
             ui.markdown(content="### File Decryption")
             decryption_md = ui.markdown(content="")
-        # decryption_card.set_visibility(False)
-
+        decryption_card.set_visibility(False)
 
     # Run
     ui.run(dark=True)
