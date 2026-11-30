@@ -6,10 +6,8 @@
 
 import read_file
 import gui as gui
-from encrypt import encryption
-from encrypt import decryption
 
-
+#TODO: README
 def main():
     # Read in file data on program startup from specified path
     data = read_file.read_in_file("files\\file.txt")

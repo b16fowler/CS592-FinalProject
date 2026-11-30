@@ -11,6 +11,7 @@ def decrypt_round(L, R, k0, k1, k2, k3, sum):
     R = (R - (((L << 4) + k2) ^ (L + sum) ^ ((L >> 5) + k3))) & MASK
     L = (L - (((R << 4) + k0) ^ (R + sum) ^ ((R >> 5) + k1))) & MASK
 
+    # Update sum and drop any overflow bits
     sum = (sum - DELTA) & MASK
 
     return L, R, sum

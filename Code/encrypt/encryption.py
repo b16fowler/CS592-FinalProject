@@ -3,11 +3,12 @@
 import struct
 
 # Constants
-DELTA = 0x9E3779B9
+DELTA = 0x9E3779B9 # TEA delta constant for TEA rounds
 MASK = 0xFFFFFFFF # & MASK discards overflow bits
 
 def encrypt_round(L, R, k0, k1, k2, k3, sum):
     # Bitwise logic for one round of TEA encryption
+    # Update sum and drop any overflow bits
     sum = (sum + DELTA) & MASK
 
     L = (L + (((R << 4) + k0) ^ (R + sum) ^ ((R >> 5) + k1))) & MASK

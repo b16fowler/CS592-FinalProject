@@ -13,10 +13,12 @@ import read_file
 # Establish 'x' as variable for sympy
 x = symbols("x")
 
+# gui function takes data input from .txt file
 def gui(data):
+    # called when generate button is clicked
     def handle_generate():
         # Check that threshold is not more than keys being generated
-        if str(k_input.value) > str(n_input.value):
+        if int(k_input.value) > int(n_input.value):
             with ui.dialog() as dialog, ui.card(align_items='center'):
                 ui.label("Threshold must be less than or equal to number of keys")
                 ui.button("Okay", on_click=dialog.close)
@@ -28,6 +30,7 @@ def gui(data):
             # Number input boxes to enter share info to reconstruct secret
             share_inputs(encrypted_blocks, shares, true_secret)
 
+    # display_shares takes input n and k from user to then generate secret and shares then displays them in gui
     def display_shares():
         polynomial, shares = generate_polynomial(int(n_input.value), int(k_input.value))
         
@@ -51,6 +54,7 @@ def gui(data):
         encryption_md_temp = ["##### Hexidecimal of each encrypted block of file:\n"]
         for block in encrypted_blocks:
             encryption_md_temp.append(block.hex())
+        # Set encryption markdown card content, then display
         encryption_md.set_content("\n\n".join(encryption_md_temp))
         encryption_card.set_visibility(True)
 
@@ -93,12 +97,11 @@ def gui(data):
             inputs.append((x_inputs[i].value, y_inputs[i].value))
 
         # Reconstruct Lagrange polynomials
-        ### This nested for loop logic was borrowed from ai ###
+        """This nested for loop logic was borrowed from ai"""
         secret = 0
         for i, (xi, yi) in enumerate(inputs):
             numerator = sp.Rational(1)
             denominator = sp.Rational(1)
-
             for j, (xj, yj) in enumerate(inputs):
                 if i != j:
                     numerator *= -xj
@@ -108,6 +111,7 @@ def gui(data):
         
         found_secret = sp.simplify(secret)
 
+        # Check that found_secret is correct
         if found_secret == true_secret:
             ui.markdown(content="###Secret successfully reconstructed")
             ui.markdown(content=str(found_secret))
@@ -121,6 +125,7 @@ def gui(data):
         # Convert int found_secret to bytes
         found_secret = int(found_secret).to_bytes(16, byteorder="big")
 
+        # Decrypt each block
         decrypted_blocks = []
         for block in encrypted_blocks:
             decrypted_blocks.append(decryption.decrypt_block(block, found_secret))
@@ -151,10 +156,12 @@ def gui(data):
     # Heading
     ui.label("Shamir Secret Sharing Key Generator")
 
+    """Skeleton gui, three cards to display: Generation, encryption, and decryption"""
     with ui.row().classes("w-full"):
-        with ui.card() as generation_card:
-            ui.markdown(content="### Polynomial Generation")
+        # Generation card
+        with ui.card():
             # Reconstruct data from file for display
+            ui.markdown(content="### Polynomial Generation")
             # Join blocks, then unpad
             joined_data = b"".join(data)
             unpad_data = read_file.unpad(joined_data)
@@ -170,11 +177,13 @@ def gui(data):
             
             ui.button(text="Generate", on_click=handle_generate)
 
+        # Encryption card
         with ui.card() as encryption_card:
             ui.markdown(content="### File Encryption")
             encryption_md = ui.markdown(content="")
         encryption_card.set_visibility(False)
 
+        # Decryption card
         with ui.card() as decryption_card:
             ui.markdown(content="### File Decryption")
             decryption_md = ui.markdown(content="")
