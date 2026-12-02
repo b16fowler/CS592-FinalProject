@@ -7,7 +7,6 @@
 import read_file
 import gui as gui
 
-#TODO: README
 def main():
     # Read in file data on program startup from specified path
     data = read_file.read_in_file("files\\file.txt")
