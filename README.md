@@ -2,14 +2,14 @@
 
 ##### Tech stack:
 
-Python
-nicegui
+Python  
+nicegui  
 sympy
 
 ###### Initialize
 
-Built on python 3.13.3
-pip install nicegui
+Built on python 3.13.3  
+pip install nicegui  
 pip install sympy
 
 ###### Run program
