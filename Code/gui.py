@@ -115,8 +115,12 @@ def gui(data):
             ui.markdown(content=str(found_secret))
 
             ui.button(text="Decrypt with secret", on_click=lambda: handle_decrypt(encrypted_blocks, found_secret))
+        # Incorrect share(s)
         else:
-            ui.markdown(content="###One or more shares are not correct.\n###Secret not reconstructed")
+            with ui.dialog() as dialog, ui.card(align_items='center'):
+                ui.label("One or more shares are not correct. Secret not recovered")
+                ui.button("Try again", on_click=dialog.close)
+            dialog.open()
 
     # Use reconstructed secret to decrypt and display file data
     def handle_decrypt(encrypted_blocks, found_secret):
@@ -147,7 +151,7 @@ def gui(data):
                     with splitter.before:
                         x_inputs[i] = ui.number(label=f"x value", value=shares[i][0], min=0)
                     with splitter.after:
-                        y_inputs[i] = ui.number(label=f"y value", value=shares[i][1], min=0)
+                        y_inputs[i] = ui.number(label=f"y value", value=shares[i][1], min=0).style("width: 300px")
             ui.button(text="Submit", on_click=lambda: handle_reconstruct(encrypted_blocks, true_secret))
             decryption_card.set_visibility(True)
 
@@ -169,10 +173,9 @@ def gui(data):
             # Input boxes for n and k
             with ui.splitter() as splitter:
                 with splitter.before:
-                    n_input = ui.number(label="Keys to generate:", value="5", min=0)
+                    n_input = ui.number(label="Keys to generate:", value="5", min=1)
                 with splitter.after:
-                    k_input = ui.number(label="Threshold:", value="3", min=0)
-            
+                    k_input = ui.number(label="Threshold:", value="3", min=1)
             ui.button(text="Generate", on_click=handle_generate)
 
         # Encryption card
@@ -182,7 +185,7 @@ def gui(data):
         encryption_card.set_visibility(False)
 
         # Decryption card
-        with ui.card() as decryption_card:
+        with ui.card().style("width: 45%") as decryption_card:
             ui.markdown(content="### File Decryption")
             decryption_md = ui.markdown(content="")
         decryption_card.set_visibility(False)

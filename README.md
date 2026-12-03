@@ -1,17 +1,17 @@
 ## READ ME
 
-##### Tech stack:
+### Tech stack:
 
 Python  
 nicegui  
 sympy
 
-###### Initialize
+#### Initialize
 
 Built on python 3.13.3  
 pip install nicegui  
 pip install sympy
 
-###### Run program
+#### Run program
 
 From CS592-FinalProject directory -> py code/main.py
